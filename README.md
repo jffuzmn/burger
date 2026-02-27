@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/burger-dock.png" alt="Burger" width="400">
+</p>
+
 # Burger
 
 Build a burger by dragging ingredient files onto the dock icon.
