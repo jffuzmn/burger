@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"></head>
+<body>
+<script src="burger-draw.js"></script>
+<script>
+  const ICON_SIZE = 512;
+
+  const iconCanvas = document.createElement('canvas');
+  iconCanvas.width = ICON_SIZE;
+  iconCanvas.height = ICON_SIZE;
+  const iconCtx = iconCanvas.getContext('2d');
+
+  // Temp canvas for drawing unfiltered burger (used by Pretty Patties mode)
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = ICON_SIZE;
+  tempCanvas.height = ICON_SIZE;
+  const tempCtx = tempCanvas.getContext('2d');
+
+  const ALL_NAMES = [
+    'bottom-bun', 'patty', 'cheese', 'tomato', 'lettuce',
+    'onion', 'pickle', 'ketchup', 'mustard', 'top-bun'
+  ];
+
+  const ingredientImages = {};
+
+  function trimImage(img) {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    const w = c.width, h = c.height;
+    let top = h, bottom = 0, left = w, right = 0;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 10) {
+          if (y < top) top = y;
+          if (y > bottom) bottom = y;
+          if (x < left) left = x;
+          if (x > right) right = x;
+        }
+      }
+    }
+
+    const cropW = right - left + 1;
+    const cropH = bottom - top + 1;
+    const trimmed = document.createElement('canvas');
+    trimmed.width = cropW;
+    trimmed.height = cropH;
+    trimmed.getContext('2d').drawImage(c, left, top, cropW, cropH, 0, 0, cropW, cropH);
+    return trimmed;
+  }
+
+  function loadImage(name) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        ingredientImages[name] = trimImage(img);
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = `assets/${name}.png`;
+    });
+  }
+
+  // Pretty Patties animation state
+  let prettyInterval = null;
+  let prettyDelay = null;
+  let hue = 0;
+
+  function sendIcon() {
+    window.burger.setDockIcon(iconCanvas.toDataURL('image/png'));
+  }
+
+  async function init() {
+    await Promise.all(ALL_NAMES.map(loadImage));
+
+    window.burger.onBurgerUpdate((layers) => {
+      // Stop any running Pretty Patties animation/delay
+      if (prettyDelay) { clearTimeout(prettyDelay); prettyDelay = null; }
+      if (prettyInterval) { clearInterval(prettyInterval); prettyInterval = null; }
+
+      const isComplete = layers.includes('top-bun');
+
+      if (isComplete) {
+        // Show the completed burger first, then start Pretty Patties after a pause
+        drawBurger(iconCtx, ICON_SIZE, layers, ingredientImages);
+        sendIcon();
+
+        prettyDelay = setTimeout(() => {
+          prettyInterval = setInterval(() => {
+          hue = (hue + 6) % 360;
+          drawBurger(tempCtx, ICON_SIZE, layers, ingredientImages);
+          iconCtx.clearRect(0, 0, ICON_SIZE, ICON_SIZE);
+          iconCtx.filter = `hue-rotate(${hue}deg) saturate(1.5) brightness(1.1)`;
+          iconCtx.drawImage(tempCanvas, 0, 0);
+          iconCtx.filter = 'none';
+          sendIcon();
+          }, 120);
+        }, 1500);
+      } else {
+        // Normal mode
+        drawBurger(iconCtx, ICON_SIZE, layers, ingredientImages);
+        sendIcon();
+      }
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>

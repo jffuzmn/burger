@@ -1,0 +1,33 @@
+{
+  "name": "burger",
+  "version": "1.0.0",
+  "description": "Build a burger by dragging ingredient files onto the app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac",
+    "generate-pngs": "electron generate-pngs.js"
+  },
+  "build": {
+    "appId": "com.burger.app",
+    "productName": "Burger",
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "target": "dmg",
+      "extendInfo": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "All Files",
+            "CFBundleTypeRole": "Viewer",
+            "LSItemContentTypes": ["public.item"],
+            "LSHandlerRank": "Alternate"
+          }
+        ]
+      }
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.1.0",
+    "electron-builder": "^24.9.1"
+  }
+}
